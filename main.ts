@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import * as readline from 'readline';
 
 function isObject(line: string): boolean {
   const trimmed = line.trim();
@@ -11,45 +12,30 @@ function isObject(line: string): boolean {
   }
 }
 
-function processFile() {
-  const inputDir = '/input';
-  const outputDir = '/output';
-  
-  if (!fs.existsSync(inputDir)) {
-      // Mock for testing
-      console.error("No input directory found, using mock.");
-      return;
+async function processLineByLine(inputPath: string) {
+  const fileStream = fs.createReadStream(inputPath);
+  const rl = readline.createInterface({
+    input: fileStream,
+    crlfDelay: Infinity
+  });
+
+  for await (const line of rl) {
+    if (isObject(line)) {
+      process.stdout.write(line + '\n');
+    }
   }
-
-  const files = fs.readdirSync(inputDir);
-  if (files.length === 0) return;
-  const filename = files[0];
-  const inputPath = `${inputDir}/${filename}`;
-  const outputPath = `${outputDir}/${filename.replace('.in', '.out')}`;
-
-  const inputStream = fs.createReadStream(inputPath, { encoding: 'utf8' });
-  const outputStream = fs.createWriteStream(outputPath, { encoding: 'utf8' });
-
-  let buffer = '';
-  inputStream.on('data', (chunk) => {
-    buffer += chunk;
-    let lines = buffer.split('\n');
-    buffer = lines.pop() || '';
-    for (const line of lines) {
-      if (isObject(line)) {
-        outputStream.write(line + '\n');
-      }
-    }
-  });
-
-  inputStream.on('end', () => {
-    if (buffer !== '') {
-      if (isObject(buffer)) {
-        outputStream.write(buffer + '\n');
-      }
-    }
-    outputStream.end();
-  });
 }
 
-processFile();
+const inputPath = process.argv[2];
+if (inputPath) {
+  processLineByLine(inputPath).catch(console.error);
+} else {
+  const inputDir = '/input';
+  if (fs.existsSync(inputDir)) {
+      const files = fs.readdirSync(inputDir);
+      if (files.length > 0) {
+          const filename = files[0];
+          processLineByLine(`${inputDir}/${filename}`).catch(console.error);
+      }
+  }
+}
