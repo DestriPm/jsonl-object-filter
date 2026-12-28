@@ -13,7 +13,10 @@ function isObject(line: string): boolean {
 }
 
 async function processLineByLine(inputPath: string) {
-  const fileStream = fs.createReadStream(inputPath);
+  const fileStream = fs.createReadStream(inputPath, { encoding: 'utf8', highWaterMark: 64 * 1024 });
+  fileStream.on('error', (err) => {
+    console.error('File stream error:', err);
+  });
   const rl = readline.createInterface({
     input: fileStream,
     crlfDelay: Infinity
